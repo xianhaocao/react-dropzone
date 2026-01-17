@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件预览功能测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .feature-card {
+            background: #f8f9fa;
+            padding: 24px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .feature-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .test-button {
+            display: inline-block;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .test-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+            margin-top: 20px;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .info-box p {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .tech-tag {
+            background: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .demo-section {
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .demo-placeholder {
+            background: white;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 60px 20px;
+            color: #999;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 文件预览功能测试</h1>
+            <p>react-dropzone 文件预览功能已完整实现，支持多种文件类型的上传前预览</p>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <h2 class="section-title">✅ 功能实现状态</h2>
+                <div class="feature-list">
+                    <div class="feature-card">
+                        <div class="feature-icon">🖼️</div>
+                        <div class="feature-title">图片预览</div>
+                        <div class="feature-desc">支持 JPG、PNG、GIF 等图片格式，实时显示缩略图</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📄</div>
+                        <div class="feature-title">PDF 预览</div>
+                        <div class="feature-desc">显示 PDF 文件图标和文件名，便于识别</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🎥</div>
+                        <div class="feature-title">视频预览</div>
+                        <div class="feature-desc">支持 MP4、WebM 等格式，带完整播放控件</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🎵</div>
+                        <div class="feature-title">音频预览</div>
+                        <div class="feature-desc">支持 MP3、WAV 等格式，带音频播放控件</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🗑️</div>
+                        <div class="feature-title">删除功能</div>
+                        <div class="feature-desc">鼠标悬停显示删除按钮，支持移除已选择文件</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <div class="feature-title">实时预览</div>
+                        <div class="feature-desc">上传前即可查看文件内容，确认文件正确性</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📦 核心组件</h2>
+                <div class="feature-list">
+                    <div class="feature-card">
+                        <div class="feature-icon">🔧</div>
+                        <div class="feature-title">useFilePreviews Hook</div>
+                        <div class="feature-desc">管理文件预览的生命周期，自动处理内存清理</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🎨</div>
+                        <div class="feature-title">FilePreview 组件</div>
+                        <div class="feature-desc">根据文件类型自动选择预览方式，完全可定制</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🚀</div>
+                        <div class="feature-title">DropzoneWithPreview 组件</div>
+                        <div class="feature-desc">开箱即用的完整解决方案，集成所有功能</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">🎯 技术栈</h2>
+                <div class="tech-stack">
+                    <span class="tech-tag">React 18+</span>
+                    <span class="tech-tag">React Hooks</span>
+                    <span class="tech-tag">FileReader API</span>
+                    <span class="tech-tag">URL.createObjectURL</span>
+                    <span class="tech-tag">react-dropzone</span>
+                    <span class="tech-tag">JavaScript ES6+</span>
+                    <span class="tech-tag">PropTypes</span>
+                    <span class="tech-tag">Rollup</span>
+                    <span class="tech-tag">Babel</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">🌐 在线演示</h2>
+                <div class="demo-section">
+                    <div class="demo-placeholder">
+                        <p>💡 启动开发服务器查看完整演示</p>
+                        <br>
+                        <code>npm run start</code>
+                        <br><br>
+                        <p>或访问：<strong>http://localhost:8080</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>📝 使用说明</h3>
+                <p>1. 项目已通过 <code>npm run build</code> 构建验证</p>
+                <p>2. 所有组件已正确导出到 <code>src/index.js</code></p>
+                <p>3. 示例代码位于 <code>examples/previews/</code> 目录</p>
+                <p>4. 详细文档请查看 <code>USAGE_EXAMPLE.md</code></p>
+            </div>
+
+            <div class="section" style="text-align: center;">
+                <a href="http://localhost:8080" class="test-button" target="_blank">
+                    🚀 启动演示服务器
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('✅ 文件预览功能已完整实现！');
+        console.log('📁 核心文件:');
+        console.log('  - src/hooks/useFilePreviews.js');
+        console.log('  - src/components/FilePreview.js');
+        console.log('  - src/components/DropzoneWithPreview.js');
+        console.log('📄 示例文件:');
+        console.log('  - examples/previews/index.js');
+        console.log('  - examples/previews/README.md');
+        console.log('📚 文档:');
+        console.log('  - USAGE_EXAMPLE.md');
+    </script>
+</body>
+</html>
