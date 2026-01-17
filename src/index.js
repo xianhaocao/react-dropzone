@@ -43,12 +43,15 @@ import {
  * ```
  */
 const Dropzone = forwardRef(({ children, ...params }, ref) => {
-  const { open, ...props } = useDropzone(params);
+  const { open, getFilePreviewUrl, ...props } = useDropzone(params);
 
-  useImperativeHandle(ref, () => ({ open }), [open]);
+  useImperativeHandle(ref, () => ({ open, getFilePreviewUrl }), [
+    open,
+    getFilePreviewUrl,
+  ]);
 
   // TODO: Figure out why react-styleguidist cannot create docs if we don't return a jsx element
-  return <Fragment>{children({ ...props, open })}</Fragment>;
+  return <Fragment>{children({ ...props, open, getFilePreviewUrl })}</Fragment>;
 });
 
 Dropzone.displayName = "Dropzone";
@@ -81,6 +84,7 @@ Dropzone.propTypes = {
    * @param {Function} params.getRootProps Returns the props you should apply to the root drop container you render
    * @param {Function} params.getInputProps Returns the props you should apply to hidden file input you render
    * @param {Function} params.open Open the native file selection dialog
+   * @param {Function} params.getFilePreviewUrl Returns a URL that can be used to preview a file
    * @param {boolean} params.isFocused Dropzone area is in focus
    * @param {boolean} params.isFileDialogActive File dialog is opened
    * @param {boolean} params.isDragActive Active drag is in progress
@@ -334,6 +338,7 @@ export default Dropzone;
  * @property {Function} getRootProps Returns the props you should apply to the root drop container you render
  * @property {Function} getInputProps Returns the props you should apply to hidden file input you render
  * @property {Function} open Open the native file selection dialog
+ * @property {Function} getFilePreviewUrl Returns a URL that can be used to preview a file
  */
 
 const initialState = {
@@ -876,6 +881,13 @@ export function useDropzone(props = {}) {
     return noDrag ? null : composeHandler(fn);
   };
 
+  const getFilePreviewUrl = useCallback((file) => {
+    if (!(file instanceof File)) {
+      throw new Error("getFilePreviewUrl requires a File object");
+    }
+    return URL.createObjectURL(file);
+  }, []);
+
   const stopPropagation = (event) => {
     if (noDragEventsBubbling) {
       event.stopPropagation();
@@ -980,6 +992,7 @@ export function useDropzone(props = {}) {
     isFocused: isFocused && !disabled,
     getRootProps,
     getInputProps,
+    getFilePreviewUrl,
     rootRef,
     inputRef,
     open: composeHandler(openFileDialog),
