@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Preview Test Page</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      border-bottom: 3px solid #2196f3;
+      padding-bottom: 10px;
+    }
+    h2 {
+      color: #555;
+      margin-top: 30px;
+    }
+    .dropzone {
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      background-color: #fafafa;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .dropzone:hover {
+      border-color: #2196f3;
+      background-color: #e3f2fd;
+    }
+    .dropzone p {
+      margin: 0;
+      color: #666;
+      font-size: 16px;
+    }
+    .info {
+      background-color: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .info-title {
+      font-weight: bold;
+      color: #1976d2;
+      margin-bottom: 8px;
+    }
+    button {
+      background-color: #2196f3;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    button:hover {
+      background-color: #1976d2;
+    }
+    button.danger {
+      background-color: #f44336;
+    }
+    button.danger:hover {
+      background-color: #d32f2f;
+    }
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .status.success {
+      background-color: #c8e6c9;
+      color: #2e7d32;
+    }
+    .status.error {
+      background-color: #ffcdd2;
+      color: #c62828;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useCallback, useEffect } = React;
+
+    // Mock Dropzone component for testing
+    function MockDropzone({ children, onDrop, accept, maxFiles }) {
+      const [isDragActive, setIsDragActive] = useState(false);
+
+      const handleDrop = useCallback((e) => {
+        e.preventDefault();
+        setIsDragActive(false);
+        
+        const droppedFiles = Array.from(e.dataTransfer.files);
+        
+        if (accept) {
+          const acceptedFiles = droppedFiles.filter(file => {
+            const fileType = file.type;
+            if (accept['image/*'] && fileType.startsWith('image/')) return true;
+            if (accept['application/pdf'] && fileType === 'application/pdf') return true;
+            return false;
+          });
+          
+          if (maxFiles && acceptedFiles.length > maxFiles) {
+            onDrop(acceptedFiles.slice(0, maxFiles));
+          } else {
+            onDrop(acceptedFiles);
+          }
+        } else {
+          onDrop(droppedFiles);
+        }
+      }, [onDrop, accept, maxFiles]);
+
+      const handleDragOver = useCallback((e) => {
+        e.preventDefault();
+        setIsDragActive(true);
+      }, []);
+
+      const handleDragLeave = useCallback((e) => {
+        e.preventDefault();
+        setIsDragActive(false);
+      }, []);
+
+      const handleClick = useCallback(() => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = !maxFiles || maxFiles > 1;
+        input.accept = accept ? Object.keys(accept).join(',') : '*';
+        
+        input.onchange = (e) => {
+          const selectedFiles = Array.from(e.target.files);
+          onDrop(selectedFiles);
+        };
+        
+        input.click();
+      }, [onDrop, accept, maxFiles]);
+
+      return (
+        <div
+          className="dropzone"
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onClick={handleClick}
+          style={isDragActive ? { borderColor: '#2196f3', backgroundColor: '#e3f2fd' } : {}}
+        >
+          {children({ isDragActive })}
+        </div>
+      );
+    }
+
+    // File Preview Components
+    function useFilePreview(file) {
+      const [preview, setPreview] = useState(null);
+      const [fileType, setFileType] = useState(null);
+
+      useEffect(() => {
+        if (!file) {
+          setPreview(null);
+          setFileType(null);
+          return;
+        }
+
+        const fileType = file.type || "";
+        setFileType(fileType);
+
+        if (fileType.startsWith("image/")) {
+          const objectUrl = URL.createObjectURL(file);
+          setPreview(objectUrl);
+
+          return () => {
+            URL.revokeObjectURL(objectUrl);
+          };
+        } else if (fileType === "application/pdf") {
+          const objectUrl = URL.createObjectURL(file);
+          setPreview(objectUrl);
+
+          return () => {
+            URL.revokeObjectURL(objectUrl);
+          };
+        } else {
+          setPreview(null);
+        }
+      }, [file]);
+
+      return { preview, fileType };
+    }
+
+    function FilePreview({ file, style }) {
+      const { preview, fileType } = useFilePreview(file);
+
+      if (!file) {
+        return null;
+      }
+
+      const previewStyle = {
+        maxWidth: "100%",
+        maxHeight: "300px",
+        objectFit: "contain",
+        ...style,
+      };
+
+      const containerStyle = {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: "8px",
+        padding: "16px",
+        border: "1px solid #e0e0e0",
+        borderRadius: "8px",
+        backgroundColor: "#f9f9f9",
+      };
+
+      const fileNameStyle = {
+        fontSize: "14px",
+        color: "#666",
+        wordBreak: "break-all",
+        textAlign: "center",
+      };
+
+      const fileSizeStyle = {
+        fontSize: "12px",
+        color: "#999",
+      };
+
+      const formatFileSize = (bytes) => {
+        if (bytes === 0) return "0 Bytes";
+        const k = 1024;
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + " " + sizes[i];
+      };
+
+      const isImageFile = (type) => type && type.startsWith("image/");
+      const isPdfFile = (type) => type === "application/pdf";
+
+      return (
+        <div style={containerStyle}>
+          {isImageFile(fileType) && preview && (
+            <img src={preview} alt={file.name} style={previewStyle} />
+          )}
+          {isPdfFile(fileType) && preview && (
+            <iframe
+              src={preview}
+              title={file.name}
+              style={{
+                width: "100%",
+                height: "400px",
+                border: "none",
+                ...style,
+              }}
+            />
+          )}
+          {!isImageFile(fileType) && !isPdfFile(fileType) && (
+            <div style={{ padding: "20px", textAlign: "center" }}>
+              <div style={{ fontSize: "48px", marginBottom: "8px" }}>📄</div>
+              <div style={fileNameStyle}>{file.name}</div>
+            </div>
+          )}
+          <div style={fileNameStyle}>{file.name}</div>
+          <div style={fileSizeStyle}>{formatFileSize(file.size)}</div>
+        </div>
+      );
+    }
+
+    function FilePreviewList({ files, style }) {
+      const listStyle = {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+        gap: "16px",
+        marginTop: "16px",
+        ...style,
+      };
+
+      return (
+        <div style={listStyle}>
+          {files.map((file, index) => (
+            <FilePreview key={`${file.name}-${index}`} file={file} />
+          ))}
+        </div>
+      );
+    }
+
+    // Test Components
+    function TestSingleFile() {
+      const [file, setFile] = useState(null);
+      const [status, setStatus] = useState(null);
+
+      const handleDrop = useCallback((acceptedFiles) => {
+        if (acceptedFiles.length > 0) {
+          setFile(acceptedFiles[0]);
+          setStatus({ type: 'success', message: `File "${acceptedFiles[0].name}" loaded successfully!` });
+        }
+      }, []);
+
+      const handleClear = useCallback(() => {
+        setFile(null);
+        setStatus({ type: 'success', message: 'File cleared!' });
+      }, []);
+
+      return (
+        <div className="container">
+          <h2>Test 1: Single File Preview</h2>
+          <div className="info">
+            <div className="info-title">Instructions:</div>
+            <p>Drag and drop a single image or PDF file, or click to select one.</p>
+            <p>Supported formats: PNG, JPG, JPEG, GIF, WebP, PDF</p>
+          </div>
+          
+          <MockDropzone
+            onDrop={handleDrop}
+            accept={{ 'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp'], 'application/pdf': ['.pdf'] }}
+            maxFiles={1}
+          >
+            {({ isDragActive }) => (
+              <p>{isDragActive ? "Drop the file here..." : "Drag 'n' drop a file here, or click to select"}</p>
+            )}
+          </MockDropzone>
+
+          {status && (
+            <div className={`status ${status.type}`}>
+              {status.message}
+            </div>
+          )}
+
+          {file && (
+            <div style={{ marginTop: "20px" }}>
+              <h3>File Preview:</h3>
+              <FilePreview file={file} />
+              <button className="danger" onClick={handleClear}>Clear File</button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function TestMultipleFiles() {
+      const [files, setFiles] = useState([]);
+      const [status, setStatus] = useState(null);
+
+      const handleDrop = useCallback((acceptedFiles) => {
+        setFiles(acceptedFiles);
+        setStatus({ type: 'success', message: `${acceptedFiles.length} file(s) loaded successfully!` });
+      }, []);
+
+      const handleClear = useCallback(() => {
+        setFiles([]);
+        setStatus({ type: 'success', message: 'All files cleared!' });
+      }, []);
+
+      return (
+        <div className="container">
+          <h2>Test 2: Multiple Files Preview</h2>
+          <div className="info">
+            <div className="info-title">Instructions:</div>
+            <p>Drag and drop multiple image or PDF files, or click to select multiple files.</p>
+            <p>Supported formats: PNG, JPG, JPEG, GIF, WebP, PDF</p>
+          </div>
+          
+          <MockDropzone
+            onDrop={handleDrop}
+            accept={{ 'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp'], 'application/pdf': ['.pdf'] }}
+          >
+            {({ isDragActive }) => (
+              <p>{isDragActive ? "Drop the files here..." : "Drag 'n' drop files here, or click to select"}</p>
+            )}
+          </MockDropzone>
+
+          {status && (
+            <div className={`status ${status.type}`}>
+              {status.message}
+            </div>
+          )}
+
+          {files.length > 0 && (
+            <div style={{ marginTop: "20px" }}>
+              <h3>Files Preview ({files.length}):</h3>
+              <FilePreviewList files={files} />
+              <button className="danger" onClick={handleClear}>Clear All Files</button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function TestMixedFiles() {
+      const [files, setFiles] = useState([]);
+      const [status, setStatus] = useState(null);
+
+      const handleDrop = useCallback((acceptedFiles) => {
+        setFiles(acceptedFiles);
+        const imageCount = acceptedFiles.filter(f => f.type.startsWith('image/')).length;
+        const pdfCount = acceptedFiles.filter(f => f.type === 'application/pdf').length;
+        setStatus({ 
+          type: 'success', 
+          message: `Loaded ${imageCount} image(s) and ${pdfCount} PDF(s)!` 
+        });
+      }, []);
+
+      return (
+        <div className="container">
+          <h2>Test 3: Mixed File Types</h2>
+          <div className="info">
+            <div className="info-title">Instructions:</div>
+            <p>Test with a mix of images and PDF files to verify both preview types work correctly.</p>
+            <p>The preview component should automatically detect the file type and render appropriately.</p>
+          </div>
+          
+          <MockDropzone
+            onDrop={handleDrop}
+            accept={{ 'image/*': [], 'application/pdf': [] }}
+          >
+            {({ isDragActive }) => (
+              <p>{isDragActive ? "Drop the files here..." : "Drag 'n' drop mixed files here (images + PDFs)"}</p>
+            )}
+          </MockDropzone>
+
+          {status && (
+            <div className={`status ${status.type}`}>
+              {status.message}
+            </div>
+          )}
+
+          {files.length > 0 && (
+            <div style={{ marginTop: "20px" }}>
+              <h3>Mixed Files Preview:</h3>
+              <FilePreviewList files={files} />
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function App() {
+      return (
+        <div>
+          <h1>🖼️ File Preview Feature Test Page</h1>
+          <div className="info">
+            <div className="info-title">About This Test Page:</div>
+            <p>This page tests the new file preview functionality for react-dropzone.</p>
+            <p>Features being tested:</p>
+            <ul>
+              <li>✅ Image file preview (PNG, JPG, JPEG, GIF, WebP)</li>
+              <li>✅ PDF file preview</li>
+              <li>✅ Single file preview</li>
+              <li>✅ Multiple files preview</li>
+              <li>✅ Mixed file types</li>
+              <li>✅ File information display (name, size)</li>
+              <li>✅ Memory management (URL revocation)</li>
+            </ul>
+          </div>
+
+          <TestSingleFile />
+          <TestMultipleFiles />
+          <TestMixedFiles />
+
+          <div className="container">
+            <h2>Test Results</h2>
+            <div className="info">
+              <div className="info-title">Verification Checklist:</div>
+              <p>After testing, verify the following:</p>
+              <ul>
+                <li>☐ Images display correctly with proper sizing</li>
+                <li>☐ PDF files display in iframe</li>
+                <li>☐ File names and sizes are shown correctly</li>
+                <li>☐ Multiple files display in grid layout</li>
+                <li>☐ Clear/remove functionality works</li>
+                <li>☐ No memory leaks (check browser console)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
