@@ -40,14 +40,12 @@ const img = {
 
 function Previews(props) {
   const [files, setFiles] = useState([]);
-  const {getRootProps, getInputProps} = useDropzone({
+  const {getRootProps, getInputProps, getFilePreviewUrl} = useDropzone({
     accept: {
       'image/*': []
     },
     onDrop: acceptedFiles => {
-      setFiles(acceptedFiles.map(file => Object.assign(file, {
-        preview: URL.createObjectURL(file)
-      })));
+      setFiles(acceptedFiles);
     }
   });
   
@@ -55,19 +53,12 @@ function Previews(props) {
     <div style={thumb} key={file.name}>
       <div style={thumbInner}>
         <img
-          src={file.preview}
+          src={getFilePreviewUrl(file)}
           style={img}
-          // Revoke data uri after image is loaded
-          onLoad={() => { URL.revokeObjectURL(file.preview) }}
         />
       </div>
     </div>
   ));
-
-  useEffect(() => {
-    // Make sure to revoke the data uris to avoid memory leaks, will run on unmount
-    return () => files.forEach(file => URL.revokeObjectURL(file.preview));
-  }, [files]);
 
   return (
     <section className="container">
@@ -84,3 +75,42 @@ function Previews(props) {
 
 <Previews />
 ```
+
+## File Preview API
+
+React Dropzone provides a `getFilePreviewUrl` function that can be used to generate a URL for previewing files. This function takes a [File](https://developer.mozilla.org/en-US/docs/Web/API/File) object and returns a [Blob URL](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL) that can be used as the `src` attribute for images or other file types that can be previewed in the browser.
+
+### Example Usage
+
+```jsx harmony
+import React, {useState} from 'react';
+import {useDropzone} from 'react-dropzone';
+
+function FilePreview() {
+  const [file, setFile] = useState(null);
+  const {getRootProps, getInputProps, getFilePreviewUrl} = useDropzone({
+    onDrop: acceptedFiles => {
+      setFile(acceptedFiles[0]);
+    }
+  });
+
+  return (
+    <div {...getRootProps()}>
+      <input {...getInputProps()} />
+      <p>Drag 'n' drop a file here, or click to select a file</p>
+      {file && (
+        <div>
+          <h3>Preview:</h3>
+          <img src={getFilePreviewUrl(file)} alt={file.name} />
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+### Important Notes
+
+- The `getFilePreviewUrl` function only accepts [File](https://developer.mozilla.org/en-US/docs/Web/API/File) objects. Passing any other type will throw an error.
+- The returned Blob URL should be revoked when it is no longer needed to avoid memory leaks. React Dropzone does not automatically revoke the URL for you.
+- Not all file types can be previewed in the browser. Common previewable file types include images (JPEG, PNG, GIF, etc.), PDF files, and some video formats.
