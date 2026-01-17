@@ -1040,3 +1040,6 @@ function reducer(state, action) {
 function noop() {}
 
 export { ErrorCode } from "./utils/index.js";
+export { default as useFilePreviews, getFileType } from "./hooks/useFilePreviews.js";
+export { default as FilePreview } from "./components/FilePreview.js";
+export { default as DropzoneWithPreview } from "./components/DropzoneWithPreview.js";
