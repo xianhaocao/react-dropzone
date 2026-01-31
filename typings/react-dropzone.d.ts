@@ -74,6 +74,7 @@ export type DropzoneState = DropzoneRef & {
   isFileDialogActive: boolean;
   acceptedFiles: readonly FileWithPath[];
   fileRejections: readonly FileRejection[];
+  previewUrls: readonly string[];
   rootRef: React.RefObject<HTMLElement>;
   inputRef: React.RefObject<HTMLInputElement>;
   getRootProps: <T extends DropzoneRootProps>(props?: T) => T;
@@ -99,3 +100,23 @@ type PropTypes = "multiple" | "onDragEnter" | "onDragOver" | "onDragLeave";
 export interface Accept {
   [key: string]: readonly string[];
 }
+
+export type PreviewCategory = "image" | "pdf" | "video" | "audio" | "text";
+
+export interface PreviewableTypes {
+  image: readonly string[];
+  pdf: readonly string[];
+  video: readonly string[];
+  audio: readonly string[];
+  text: readonly string[];
+}
+
+export declare const PREVIEWABLE_TYPES: PreviewableTypes;
+
+export function isPreviewableType(type: string): boolean;
+
+export function getPreviewCategory(type: string): PreviewCategory | null;
+
+export function createObjectURL(file: File): string | null;
+
+export function revokeObjectURL(url: string): void;
