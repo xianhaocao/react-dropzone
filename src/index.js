@@ -1040,3 +1040,15 @@ function reducer(state, action) {
 function noop() {}
 
 export { ErrorCode } from "./utils/index.js";
+export {
+  PreviewType,
+  getPreviewType,
+  createObjectURL,
+  revokeObjectURL,
+  createFilePreview,
+  createFilesPreviews,
+  revokeFilesPreviews,
+  canPreviewFile,
+  getPreviewComponentProps,
+} from "./utils/index.js";
+export { FilePreview, FilePreviewList } from "./FilePreview.js";

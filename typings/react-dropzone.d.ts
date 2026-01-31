@@ -99,3 +99,83 @@ type PropTypes = "multiple" | "onDragEnter" | "onDragOver" | "onDragLeave";
 export interface Accept {
   [key: string]: readonly string[];
 }
+
+export enum PreviewType {
+  Image = "image",
+  Pdf = "pdf",
+  Video = "video",
+  Audio = "audio",
+  Text = "text",
+  Unknown = "unknown",
+}
+
+export interface FilePreview {
+  file: File;
+  preview: string;
+  type: PreviewType;
+  name: string;
+  size: number;
+  mimeType: string;
+}
+
+export interface PreviewComponentProps {
+  src: string;
+  alt?: string;
+  title?: string;
+  component: "img" | "iframe" | "video" | "audio";
+  controls?: boolean;
+  type?: string;
+}
+
+export function getPreviewType(file: File): PreviewType;
+
+export function createObjectURL(file: File): string | null;
+
+export function revokeObjectURL(url: string | null): void;
+
+export function createFilePreview(file: File): FilePreview | null;
+
+export function createFilesPreviews(files: File[]): FilePreview[];
+
+export function revokeFilesPreviews(previews: FilePreview[]): void;
+
+export function canPreviewFile(file: File): boolean;
+
+export function getPreviewComponentProps(
+  preview: FilePreview
+): PreviewComponentProps | null;
+
+export interface FilePreviewStyles {
+  container?: React.CSSProperties;
+  inner?: React.CSSProperties;
+  image?: React.CSSProperties;
+  pdf?: React.CSSProperties;
+  video?: React.CSSProperties;
+  audio?: React.CSSProperties;
+  text?: React.CSSProperties;
+  fallback?: React.CSSProperties;
+}
+
+export interface FilePreviewProps {
+  preview: FilePreview;
+  onLoad?: () => void;
+  style?: FilePreviewStyles;
+  showFileName?: boolean;
+  className?: string;
+  [key: string]: any;
+}
+
+export interface FilePreviewListProps {
+  previews: FilePreview[];
+  style?: FilePreviewStyles;
+  containerStyle?: React.CSSProperties;
+  showFileNames?: boolean;
+  className?: string;
+  [key: string]: any;
+}
+
+export function FilePreview(props: FilePreviewProps): React.ReactElement;
+
+export function FilePreviewList(
+  props: FilePreviewListProps
+): React.ReactElement | null;
