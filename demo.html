@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件上传预览组件示例</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        #root {
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <!-- React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel Standalone for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- File selector library for react-dropzone -->
+    <script src="https://unpkg.com/file-selector@2.1.0/dist/index.umd.js"></script>
+    
+    <script type="text/babel">
+        const { useState, useCallback, useEffect, useRef } = React;
+        
+        // Helper function to get file icon based on MIME type
+        const getFileIcon = (mimeType) => {
+            if (!mimeType) return '📄';
+            
+            if (mimeType.includes('text')) return '📝';
+            if (mimeType.includes('word') || mimeType.includes('document')) return '📄';
+            if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return '📊';
+            if (mimeType.includes('powerpoint') || mimeType.includes('presentation')) return '📈';
+            if (mimeType.includes('zip') || mimeType.includes('compressed')) return '🗜️';
+            if (mimeType.includes('audio')) return '🎵';
+            if (mimeType.includes('video')) return '🎬';
+            
+            return '📄';
+        };
+        
+        // Helper function to format file size
+        const formatFileSize = (bytes) => {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        };
+        
+        // Simplified useDropzone hook
+        const useDropzone = ({ onDrop, accept, maxSize, maxFiles }) => {
+            const [isDragActive, setIsDragActive] = useState(false);
+            const rootRef = useRef(null);
+            
+            const handleDragEnter = useCallback((e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragActive(true);
+            }, []);
+            
+            const handleDragLeave = useCallback((e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragActive(false);
+            }, []);
+            
+            const handleDragOver = useCallback((e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, []);
+            
+            const handleDrop = useCallback((e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsDragActive(false);
+                
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    const files = Array.from(e.dataTransfer.files);
+                    onDrop(files);
+                }
+            }, [onDrop]);
+            
+            const handleClick = useCallback(() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.multiple = maxFiles > 1;
+                input.accept = Object.values(accept).flat().join(',');
+                
+                input.onchange = (e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                        const files = Array.from(e.target.files);
+                        onDrop(files);
+                    }
+                };
+                
+                input.click();
+            }, [accept, maxFiles, onDrop]);
+            
+            const getRootProps = useCallback(() => ({
+                ref: rootRef,
+                onClick: handleClick,
+                onDragEnter: handleDragEnter,
+                onDragOver: handleDragOver,
+                onDragLeave: handleDragLeave,
+                onDrop: handleDrop,
+            }), [handleClick, handleDragEnter, handleDragOver, handleDragLeave, handleDrop]);
+            
+            return {
+                getRootProps,
+                isDragActive
+            };
+        };
+        
+        // FileUploadWithPreview component
+        const FileUploadWithPreview = ({ onFilesChange, maxFiles = 5, maxSize = 10 * 1024 * 1024 }) => {
+            const [files, setFiles] = useState([]);
+            const [previews, setPreviews] = useState({});
+            
+            const onDrop = useCallback((acceptedFiles) => {
+                const newFiles = [...files, ...acceptedFiles].slice(0, maxFiles);
+                setFiles(newFiles);
+                
+                // Generate previews for new files
+                const newPreviews = { ...previews };
+                
+                acceptedFiles.forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        const preview = URL.createObjectURL(file);
+                        newPreviews[file.name] = {
+                            type: 'image',
+                            url: preview
+                        };
+                    } else if (file.type === 'application/pdf') {
+                        const preview = URL.createObjectURL(file);
+                        newPreviews[file.name] = {
+                            type: 'pdf',
+                            url: preview
+                        };
+                    } else {
+                        // For other file types, show an icon
+                        newPreviews[file.name] = {
+                            type: 'other',
+                            url: null,
+                            icon: getFileIcon(file.type)
+                        };
+                    }
+                });
+                
+                setPreviews(newPreviews);
+                
+                if (onFilesChange) {
+                    onFilesChange(newFiles);
+                }
+            }, [files, previews, maxFiles, onFilesChange]);
+            
+            const removeFile = (fileName) => {
+                const newFiles = files.filter(file => file.name !== fileName);
+                setFiles(newFiles);
+                
+                // Clean up preview URL to avoid memory leaks
+                if (previews[fileName] && previews[fileName].url) {
+                    URL.revokeObjectURL(previews[fileName].url);
+                }
+                
+                const newPreviews = { ...previews };
+                delete newPreviews[fileName];
+                setPreviews(newPreviews);
+                
+                if (onFilesChange) {
+                    onFilesChange(newFiles);
+                }
+            };
+            
+            const { getRootProps, isDragActive } = useDropzone({
+                onDrop,
+                accept: {
+                    'image/*': ['.jpeg', '.jpg', '.png', '.gif'],
+                    'application/pdf': ['.pdf'],
+                    'text/*': ['.txt', '.csv'],
+                    'application/msword': ['.doc'],
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+                },
+                maxSize,
+                maxFiles: maxFiles - files.length
+            });
+            
+            // Clean up URLs on unmount
+            useEffect(() => {
+                return () => {
+                    Object.values(previews).forEach(preview => {
+                        if (preview.url) {
+                            URL.revokeObjectURL(preview.url);
+                        }
+                    });
+                };
+            }, [previews]);
+            
+            return (
+                <div className="file-upload-container">
+                    <div {...getRootProps()} className={`dropzone ${isDragActive ? 'active' : ''}`}>
+                        <div className="dropzone-content">
+                            <div className="upload-icon">📁</div>
+                            <p>拖放文件到这里，或点击选择文件</p>
+                            <p className="dropzone-hint">支持图片、PDF等文件格式，单个文件最大 {formatFileSize(maxSize)}</p>
+                        </div>
+                    </div>
+                    
+                    {files.length > 0 && (
+                        <div className="file-previews">
+                            <h4>已选择的文件 ({files.length}/{maxFiles})</h4>
+                            <div className="preview-grid">
+                                {files.map(file => (
+                                    <div key={file.name} className="preview-item">
+                                        <div className="preview-content">
+                                            {previews[file.name] && previews[file.name].type === 'image' && (
+                                                <img 
+                                                    src={previews[file.name].url} 
+                                                    alt={file.name}
+                                                    className="preview-image"
+                                                />
+                                            )}
+                                            {previews[file.name] && previews[file.name].type === 'pdf' && (
+                                                <div className="preview-pdf">
+                                                    <iframe 
+                                                        src={previews[file.name].url} 
+                                                        title={file.name}
+                                                        className="preview-iframe"
+                                                    />
+                                                    <div className="pdf-overlay">PDF 预览</div>
+                                                </div>
+                                            )}
+                                            {previews[file.name] && previews[file.name].type === 'other' && (
+                                                <div className="preview-other">
+                                                    <div className="file-icon">{previews[file.name].icon}</div>
+                                                    <div className="file-type-label">{file.type || '未知类型'}</div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="file-info">
+                                            <div className="file-name" title={file.name}>{file.name}</div>
+                                            <div className="file-size">{formatFileSize(file.size)}</div>
+                                            <button 
+                                                className="remove-button"
+                                                onClick={() => removeFile(file.name)}
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+        
+        // App component
+        function App() {
+            const [files, setFiles] = useState([]);
+            
+            const handleFilesChange = (newFiles) => {
+                setFiles(newFiles);
+            };
+            
+            const handleUpload = () => {
+                if (files.length === 0) {
+                    alert('请先选择文件');
+                    return;
+                }
+                
+                // 模拟文件上传
+                console.log('准备上传的文件:', files);
+                alert(`成功选择 ${files.length} 个文件，准备上传`);
+            };
+            
+            return (
+                <div className="app">
+                    <header className="app-header">
+                        <h1>文件上传预览组件</h1>
+                        <p>支持图片、PDF等多种文件类型的预览</p>
+                    </header>
+                    
+                    <main className="app-main">
+                        <FileUploadWithPreview 
+                            onFilesChange={handleFilesChange}
+                            maxFiles={5}
+                            maxSize={10 * 1024 * 1024} // 10MB
+                        />
+                        
+                        {files.length > 0 && (
+                            <div className="upload-section">
+                                <button 
+                                    className="upload-button"
+                                    onClick={handleUpload}
+                                >
+                                    上传 {files.length} 个文件
+                                </button>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        }
+        
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+    
+    <style>
+        .file-upload-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+        }
+        
+        .dropzone {
+            border: 2px dashed #d3d3d3;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #f9f9f9;
+            margin-bottom: 20px;
+        }
+        
+        .dropzone:hover {
+            border-color: #2196f3;
+            background-color: #f0f8ff;
+        }
+        
+        .dropzone.active {
+            border-color: #2196f3;
+            background-color: #e3f2fd;
+        }
+        
+        .dropzone-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+        
+        .dropzone-hint {
+            font-size: 14px;
+            color: #666;
+            margin-top: 8px;
+        }
+        
+        .file-previews {
+            margin-top: 20px;
+        }
+        
+        .file-previews h4 {
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        
+        .preview-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .preview-content {
+            height: 150px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .preview-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .preview-pdf {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .pdf-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-weight: bold;
+            pointer-events: none;
+        }
+        
+        .preview-other {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background-color: #f5f5f5;
+        }
+        
+        .file-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+        
+        .file-type-label {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+        
+        .file-info {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        .file-name {
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 24px;
+        }
+        
+        .file-size {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .remove-button {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            line-height: 1;
+            padding: 0;
+            transition: background-color 0.2s;
+        }
+        
+        .remove-button:hover {
+            background-color: #d32f2f;
+        }
+        
+        .app {
+            min-height: 100vh;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .app-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .app-header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .app-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .app-main {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .upload-section {
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .upload-button {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .upload-button:hover {
+            background-color: #45a049;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .preview-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .preview-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>
