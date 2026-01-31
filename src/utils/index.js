@@ -334,3 +334,138 @@ export function isExt(v) {
 /**
  * @typedef {"file-invalid-type"|"file-too-large"|"file-too-small"|"too-many-files"} ErrorCode
  */
+
+export const PreviewType = {
+  Image: "image",
+  Pdf: "pdf",
+  Video: "video",
+  Audio: "audio",
+  Text: "text",
+  Unknown: "unknown",
+};
+
+export function getPreviewType(file) {
+  if (!file || !file.type) {
+    return PreviewType.Unknown;
+  }
+
+  const mimeType = file.type.toLowerCase();
+
+  if (mimeType.startsWith("image/")) {
+    return PreviewType.Image;
+  }
+
+  if (mimeType === "application/pdf") {
+    return PreviewType.Pdf;
+  }
+
+  if (mimeType.startsWith("video/")) {
+    return PreviewType.Video;
+  }
+
+  if (mimeType.startsWith("audio/")) {
+    return PreviewType.Audio;
+  }
+
+  if (mimeType.startsWith("text/")) {
+    return PreviewType.Text;
+  }
+
+  return PreviewType.Unknown;
+}
+
+export function createObjectURL(file) {
+  if (!file) {
+    return null;
+  }
+  return URL.createObjectURL(file);
+}
+
+export function revokeObjectURL(url) {
+  if (url) {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function createFilePreview(file) {
+  if (!file) {
+    return null;
+  }
+
+  return {
+    file,
+    preview: createObjectURL(file),
+    type: getPreviewType(file),
+    name: file.name,
+    size: file.size,
+    mimeType: file.type,
+  };
+}
+
+export function createFilesPreviews(files) {
+  if (!files || !Array.isArray(files)) {
+    return [];
+  }
+  return files.map((file) => createFilePreview(file));
+}
+
+export function revokeFilesPreviews(previews) {
+  if (!previews || !Array.isArray(previews)) {
+    return;
+  }
+  previews.forEach((preview) => {
+    if (preview && preview.preview) {
+      revokeObjectURL(preview.preview);
+    }
+  });
+}
+
+export function canPreviewFile(file) {
+  const type = getPreviewType(file);
+  return type !== PreviewType.Unknown;
+}
+
+export function getPreviewComponentProps(preview) {
+  if (!preview) {
+    return null;
+  }
+
+  const baseProps = {
+    src: preview.preview,
+    alt: preview.name,
+    title: preview.name,
+  };
+
+  switch (preview.type) {
+    case PreviewType.Image:
+      return {
+        ...baseProps,
+        component: "img",
+      };
+    case PreviewType.Pdf:
+      return {
+        ...baseProps,
+        component: "iframe",
+        type: "application/pdf",
+      };
+    case PreviewType.Video:
+      return {
+        ...baseProps,
+        component: "video",
+        controls: true,
+      };
+    case PreviewType.Audio:
+      return {
+        ...baseProps,
+        component: "audio",
+        controls: true,
+      };
+    case PreviewType.Text:
+      return {
+        ...baseProps,
+        component: "iframe",
+      };
+    default:
+      return null;
+  }
+}
