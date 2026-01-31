@@ -334,3 +334,37 @@ export function isExt(v) {
 /**
  * @typedef {"file-invalid-type"|"file-too-large"|"file-too-small"|"too-many-files"} ErrorCode
  */
+
+export const PREVIEWABLE_TYPES = {
+  image: ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "image/bmp"],
+  pdf: ["application/pdf"],
+  video: ["video/mp4", "video/webm", "video/ogg"],
+  audio: ["audio/mpeg", "audio/ogg", "audio/wav", "audio/webm"],
+  text: ["text/plain", "text/html", "text/css", "text/javascript"],
+};
+
+export function isPreviewableType(type) {
+  return Object.values(PREVIEWABLE_TYPES).some(types => types.includes(type));
+}
+
+export function getPreviewCategory(type) {
+  for (const [category, types] of Object.entries(PREVIEWABLE_TYPES)) {
+    if (types.includes(type)) {
+      return category;
+    }
+  }
+  return null;
+}
+
+export function createObjectURL(file) {
+  if (file && typeof window !== "undefined" && window.URL && window.URL.createObjectURL) {
+    return window.URL.createObjectURL(file);
+  }
+  return null;
+}
+
+export function revokeObjectURL(url) {
+  if (url && typeof window !== "undefined" && window.URL && window.URL.revokeObjectURL) {
+    window.URL.revokeObjectURL(url);
+  }
+}

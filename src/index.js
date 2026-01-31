@@ -26,6 +26,8 @@ import {
   onDocumentDragOver,
   pickerOptionsFromAccept,
   TOO_MANY_FILES_REJECTION,
+  createObjectURL,
+  revokeObjectURL,
 } from "./utils/index.js";
 
 /**
@@ -344,6 +346,7 @@ const initialState = {
   isDragReject: false,
   acceptedFiles: [],
   fileRejections: [],
+  previewUrls: [],
 };
 
 /**
@@ -476,6 +479,20 @@ export function useDropzone(props = {}) {
 
   const [state, dispatch] = useReducer(reducer, initialState);
   const { isFocused, isFileDialogActive } = state;
+
+  const previewUrlsRef = useRef([]);
+
+  const updatePreviewUrls = useCallback((files) => {
+    previewUrlsRef.current.forEach((url) => revokeObjectURL(url));
+    previewUrlsRef.current = files.map((file) => createObjectURL(file));
+    return previewUrlsRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      previewUrlsRef.current.forEach((url) => revokeObjectURL(url));
+    };
+  }, []);
 
   const fsAccessApiWorksRef = useRef(
     typeof window !== "undefined" &&
@@ -700,9 +717,12 @@ export function useDropzone(props = {}) {
         acceptedFiles.splice(0);
       }
 
+      const previewUrls = updatePreviewUrls(acceptedFiles);
+
       dispatch({
         acceptedFiles,
         fileRejections,
+        previewUrls,
         isDragReject: fileRejections.length > 0,
         type: "setFiles",
       });
@@ -730,6 +750,7 @@ export function useDropzone(props = {}) {
       onDropAccepted,
       onDropRejected,
       validator,
+      updatePreviewUrls,
     ]
   );
 
@@ -1026,6 +1047,7 @@ function reducer(state, action) {
         ...state,
         acceptedFiles: action.acceptedFiles,
         fileRejections: action.fileRejections,
+        previewUrls: action.previewUrls,
         isDragReject: action.isDragReject,
       };
     case "reset":
