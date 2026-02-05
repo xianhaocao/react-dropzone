@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文件预览功能测试页面</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .test-section {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .test-section h2 {
+      margin-top: 0;
+      color: #2196F3;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 10px;
+    }
+    .dropzone {
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      background-color: #fafafa;
+      transition: all 0.3s;
+    }
+    .dropzone:hover {
+      border-color: #2196F3;
+      background-color: #E3F2FD;
+    }
+    .dropzone.active {
+      border-color: #4CAF50;
+      background-color: #E8F5E9;
+    }
+    .preview-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .preview-item {
+      border: 1px solid #eaeaea;
+      border-radius: 8px;
+      padding: 10px;
+      background-color: #fff;
+      max-width: 300px;
+    }
+    .preview-content {
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #f0f0f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .preview-content img {
+      max-width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+    }
+    .preview-content iframe {
+      width: 100%;
+      height: 300px;
+      border: none;
+    }
+    .preview-content video {
+      max-width: 100%;
+      max-height: 200px;
+    }
+    .preview-content audio {
+      width: 100%;
+    }
+    .preview-content pre {
+      width: 100%;
+      max-height: 200px;
+      overflow: auto;
+      background-color: #fff;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .file-info {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #666;
+    }
+    .file-info .name {
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .unknown-file {
+      text-align: center;
+      padding: 40px;
+    }
+    .unknown-file .icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+    .test-buttons {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .test-buttons button {
+      margin: 5px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-primary {
+      background-color: #2196F3;
+      color: white;
+    }
+    .btn-danger {
+      background-color: #f44336;
+      color: white;
+    }
+    .test-result {
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 6px;
+      background-color: #f5f5f5;
+    }
+    .test-result.success {
+      background-color: #E8F5E9;
+      color: #2E7D32;
+    }
+    .test-result.error {
+      background-color: #FFEBEE;
+      color: #C62828;
+    }
+    .feature-list {
+      list-style: none;
+      padding: 0;
+    }
+    .feature-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .feature-list li:before {
+      content: "✓ ";
+      color: #4CAF50;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 文件预览功能测试页面</h1>
+    
+    <!-- 功能介绍 -->
+    <div class="test-section">
+      <h2>📋 支持的功能</h2>
+      <ul class="feature-list">
+        <li>图片预览 (JPG, PNG, GIF, WebP, SVG)</li>
+        <li>PDF 预览 (使用 iframe 嵌入)</li>
+        <li>视频预览 (MP4, WebM, OGG)</li>
+        <li>音频预览 (MP3, WAV, OGG)</li>
+        <li>文本文件预览 (TXT, JSON, CSV, 代码文件)</li>
+        <li>自动内存释放，避免内存泄漏</li>
+      </ul>
+    </div>
+
+    <!-- 文件预览测试 -->
+    <div class="test-section">
+      <h2>🎯 文件预览测试</h2>
+      <p>拖放或点击选择文件进行预览测试：</p>
+      <div id="dropzone-root"></div>
+    </div>
+
+    <!-- 测试结果 -->
+    <div class="test-section">
+      <h2>📊 测试结果</h2>
+      <div id="test-results">
+        <p>等待测试...</p>
+      </div>
+    </div>
+
+    <!-- 使用说明 -->
+    <div class="test-section">
+      <h2>📖 使用说明</h2>
+      <h3>核心代码示例：</h3>
+      <pre style="background: #f5f5f5; padding: 15px; border-radius: 6px; overflow-x: auto;">
+// 1. 创建预览 URL
+const preview = URL.createObjectURL(file);
+
+// 2. 根据类型渲染预览
+if (file.type.startsWith('image/')) {
+  return &lt;img src={preview} alt={file.name} /&gt;;
+}
+if (file.type === 'application/pdf') {
+  return &lt;iframe src={preview} /&gt;;
+}
+
+// 3. 释放内存
+URL.revokeObjectURL(preview);
+      </pre>
+    </div>
+  </div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // 获取文件类型
+    function getFileType(file) {
+      if (!file) return 'unknown';
+      const mimeType = file.type || '';
+      const fileName = file.name || '';
+      const extension = fileName.split('.').pop().toLowerCase();
+      
+      if (mimeType.startsWith('image/') || 
+          ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico'].includes(extension)) {
+        return 'image';
+      }
+      if (mimeType === 'application/pdf' || extension === 'pdf') {
+        return 'pdf';
+      }
+      if (mimeType.startsWith('video/') || 
+          ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'].includes(extension)) {
+        return 'video';
+      }
+      if (mimeType.startsWith('audio/') || 
+          ['mp3', 'wav', 'ogg', 'aac', 'flac', 'm4a'].includes(extension)) {
+        return 'audio';
+      }
+      if (mimeType.startsWith('text/') || 
+          ['txt', 'json', 'csv', 'xml', 'md', 'log'].includes(extension) ||
+          ['js', 'jsx', 'ts', 'tsx', 'html', 'css', 'py', 'java', 'cpp', 'c'].includes(extension)) {
+        return 'text';
+      }
+      return 'unknown';
+    }
+
+    // 格式化文件大小
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // 文件预览组件
+    function FilePreview({ file, preview, onRemove }) {
+      const [textContent, setTextContent] = useState('加载中...');
+      const fileType = getFileType(file);
+
+      useEffect(() => {
+        if (fileType === 'text') {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const text = e.target.result;
+            setTextContent(text.length > 1000 ? text.substring(0, 1000) + '...' : text);
+          };
+          reader.onerror = () => setTextContent('无法读取文件内容');
+          reader.readAsText(file);
+        }
+      }, [file, fileType]);
+
+      const renderPreview = () => {
+        switch (fileType) {
+          case 'image':
+            return <img src={preview} alt={file.name} onLoad={() => URL.revokeObjectURL(preview)} />;
+          case 'pdf':
+            return <iframe src={preview} title={file.name} />;
+          case 'video':
+            return (
+              <video controls preload="metadata">
+                <source src={preview} type={file.type} />
+              </video>
+            );
+          case 'audio':
+            return (
+              <audio controls preload="metadata">
+                <source src={preview} type={file.type} />
+              </audio>
+            );
+          case 'text':
+            return <pre>{textContent}</pre>;
+          default:
+            return (
+              <div className="unknown-file">
+                <div className="icon">📄</div>
+                <div>无法预览此文件类型</div>
+              </div>
+            );
+        }
+      };
+
+      return (
+        <div className="preview-item">
+          <div className="preview-content">
+            {renderPreview()}
+          </div>
+          <div className="file-info">
+            <div className="name">{file.name}</div>
+            <div>{formatFileSize(file.size)} | {file.type || '未知类型'}</div>
+            <button className="btn-danger" onClick={onRemove} style={{marginTop: '8px'}}>
+              删除
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // 拖放区域组件
+    function Dropzone() {
+      const [files, setFiles] = useState([]);
+      const [isDragActive, setIsDragActive] = useState(false);
+      const [testResults, setTestResults] = useState([]);
+
+      const handleDragOver = (e) => {
+        e.preventDefault();
+        setIsDragActive(true);
+      };
+
+      const handleDragLeave = () => {
+        setIsDragActive(false);
+      };
+
+      const handleDrop = (e) => {
+        e.preventDefault();
+        setIsDragActive(false);
+        
+        const droppedFiles = Array.from(e.dataTransfer.files);
+        processFiles(droppedFiles);
+      };
+
+      const handleFileSelect = (e) => {
+        const selectedFiles = Array.from(e.target.files);
+        processFiles(selectedFiles);
+      };
+
+      const processFiles = (newFiles) => {
+        const processedFiles = newFiles.map(file => ({
+          file,
+          preview: URL.createObjectURL(file),
+          id: Date.now() + Math.random().toString(36).substr(2, 9)
+        }));
+        
+        setFiles(prev => [...prev, ...processedFiles]);
+        
+        // 记录测试结果
+        const results = newFiles.map(file => ({
+          name: file.name,
+          type: file.type || '未知',
+          size: formatFileSize(file.size),
+          previewType: getFileType(file),
+          success: true
+        }));
+        
+        setTestResults(prev => [...prev, ...results]);
+      };
+
+      const removeFile = (id) => {
+        setFiles(prev => {
+          const fileToRemove = prev.find(f => f.id === id);
+          if (fileToRemove) {
+            URL.revokeObjectURL(fileToRemove.preview);
+          }
+          return prev.filter(f => f.id !== id);
+        });
+      };
+
+      const clearAll = () => {
+        files.forEach(f => URL.revokeObjectURL(f.preview));
+        setFiles([]);
+        setTestResults([]);
+      };
+
+      // 清理
+      useEffect(() => {
+        return () => {
+          files.forEach(f => URL.revokeObjectURL(f.preview));
+        };
+      }, []);
+
+      return (
+        <div>
+          <div 
+            className={`dropzone ${isDragActive ? 'active' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => document.getElementById('file-input').click()}
+          >
+            <input 
+              id="file-input"
+              type="file"
+              multiple
+              style={{ display: 'none' }}
+              onChange={handleFileSelect}
+            />
+            <div style={{ fontSize: '48px', marginBottom: '10px' }}>
+              {isDragActive ? '📂' : '📁'}
+            </div>
+            <p>拖放文件到这里，或点击选择文件</p>
+            <p style={{ fontSize: '12px', color: '#999' }}>
+              支持图片、PDF、视频、音频、文本等多种格式
+            </p>
+          </div>
+
+          {files.length > 0 && (
+            <>
+              <div className="preview-container">
+                {files.map(({ file, preview, id }) => (
+                  <FilePreview 
+                    key={id} 
+                    file={file} 
+                    preview={preview} 
+                    onRemove={() => removeFile(id)}
+                  />
+                ))}
+              </div>
+              <div className="test-buttons">
+                <button className="btn-danger" onClick={clearAll}>
+                  清空所有文件
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* 更新测试结果 */}
+          {testResults.length > 0 && (
+            <div id="test-results">
+              <h3>已测试文件 ({testResults.length} 个):</h3>
+              {testResults.map((result, index) => (
+                <div key={index} className={`test-result ${result.success ? 'success' : 'error'}`}>
+                  <strong>{result.name}</strong> - 
+                  类型: {result.previewType} | 
+                  MIME: {result.type} | 
+                  大小: {result.size}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // 渲染
+    const root = ReactDOM.createRoot(document.getElementById('dropzone-root'));
+    root.render(<Dropzone />);
+  </script>
+</body>
+</html>
